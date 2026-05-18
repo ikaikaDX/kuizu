@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>プレミアム・クイズバトル・極</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f6f8; color: #333333; margin: 0; padding: 20px;
+            user-select: none;
+        }
+        .wrapper { display: flex; justify-content: center; align-items: flex-start; max-width: 1200px; margin: 30px auto; gap: 20px; }
+        .aside-ad { width: 180px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); text-align: center; position: sticky; top: 20px; }
+        .ad-label { font-size: 10px; color: #a0aec0; margin-bottom: 12px; letter-spacing: 1px; font-weight: bold; }
+        .ad-box { height: 250px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; margin-bottom: 15px; padding: 15px; box-sizing: border-box; transition: all 0.2s ease; text-decoration: none; cursor: pointer; }
+        .ad-box:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); filter: brightness(0.95); }
+        
+        .ad-image { margin-bottom: 15px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); }
+        .ad-image img { width: 65px; height: 65px; object-fit: cover; border-radius: 12px; display: block; margin: 0 auto; }
+        
+        .card { background: #ffffff; flex: 1; max-width: 650px; padding: 40px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); border: 1px solid #eef2f5; }
+        
+        /* 🕹️ 設定画面 */
+        .setup-screen h2 { text-align: center; color: #2b6cb0; margin-top: 0; margin-bottom: 25px; }
+        .setup-group { margin-bottom: 25px; background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; }
+        .setup-label { font-weight: bold; font-size: 16px; margin-bottom: 12px; color: #4a5568; display: block; }
+        .radio-tile-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .radio-tile { flex: 1; min-width: 110px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; border: 2px solid #cbd5e0; border-radius: 8px; cursor: pointer; transition: all 0.15s ease; background: white; }
+        .radio-tile-label { font-size: 14px; font-weight: bold; color: #4a5568; margin-top: 5px; text-align: center; }
+        .radio-tile:hover { background: #f7fafc; border-color: #a0aec0; }
+        .radio-tile.selected { border-color: #4299e1; background: #ebf8ff; }
+        .radio-tile.selected .radio-tile-label { color: #2b6cb0; }
+
+        .input-text-field { width: 100%; padding: 10px; border: 2px solid #cbd5e0; border-radius: 6px; box-sizing: border-box; margin-bottom: 10px; font-size: 14px; }
+        .add-ad-btn { background-color: #4a5568; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+
+        /* 🎮 ゲーム画面 & 各種ステータス */
+        .game-screen { display: none; }
+        .score-board { display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; font-size: 14px; font-weight: 600; flex-wrap: wrap; }
+        .score-box { padding: 8px 15px; border-radius: 20px; background: #f8fafc; border: 1px solid #e2e8f0; min-width: 100px; text-align: center; transition: all 0.3s; }
+        .player1-box { color: #2b6cb0; background: #ebf8ff; border-color: #bee3f8; }
+        .player2-box { color: #c53030; background: #fff5f5; border-color: #fed7d7; }
+        .ai-box { color: #d69e2e; background: #fefcbf; border-color: #fef3c7; }
+        .penalty-lock { background-color: #718096 !important; color: #fff !important; border-color: #4a5568 !important; text-decoration: line-through; opacity: 0.6; }
+        
+        .timer-container { width: 100%; height: 8px; background-color: #edf2f7; border-radius: 4px; margin-bottom: 20px; overflow: hidden; display: none; }
+        .timer-bar { height: 100%; width: 100%; background-color: #4299e1; transition: width 0.1s linear; }
+        .text { font-size: 24px; font-weight: 700; min-height: 100px; margin-bottom: 30px; line-height: 1.6; text-align: left; background: #f8fafc; padding: 24px; border-radius: 12px; border: 1px solid #e2e8f0; color: #1a202c; }
+        
+        /* 🚨 専用早押しボタンエリア */
+        .buzzer-area { display: flex; gap: 20px; justify-content: center; margin-bottom: 25px; }
+        .buzzer-btn { flex: 1; max-width: 240px; height: 90px; border: none; border-radius: 16px; color: white; font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.1s ease; box-shadow: 0 6px 0 #cbd5e0; position: relative; }
+        .buzzer-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #cbd5e0; }
+        .p1-buzzer { background: linear-gradient(135deg, #4299e1, #2b6cb0); box-shadow: 0 6px 0 #2b6cb0; }
+        .p1-buzzer:active:not(:disabled) { box-shadow: 0 2px 0 #2b6cb0; }
+        .p2-buzzer { background: linear-gradient(135deg, #f56565, #c53030); box-shadow: 0 6px 0 #c53030; }
+        .p2-buzzer:active:not(:disabled) { box-shadow: 0 2px 0 #c53030; }
+        .buzzer-btn:disabled { background: #cbd5e0 !important; box-shadow: 0 6px 0 #a0aec0 !important; color: #718096; cursor: not-allowed; transform: none !important; opacity: 0.5; }
+        .buzzer-desc { font-size: 11px; display: block; margin-top: 4px; opacity: 0.8; }
+
+        .input-area { display: none; margin-top: 25px; }
+        .input-group { display: flex; gap: 10px; justify-content: center; width: 100%; }
+        .answer-input { flex: 1; max-width: 350px; font-size: 20px; padding: 12px 16px; border: 2px solid #cbd5e0; border-radius: 8px; outline: none; }
+        
+        .self-check-area { display: none; margin-top: 20px; gap: 15px; justify-content: center; }
+        .btn-check { width: 130px; font-size: 16px; padding: 12px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; }
+        .btn-correct { background-color: #38a169; }
+        .btn-wrong { background-color: #e53e3e; }
+
+        .btn { font-size: 18px; font-weight: 600; padding: 14px 40px; border: none; border-radius: 8px; cursor: pointer; color: white; transition: all 0.2s ease; width: 100%; max-width: 260px; display: inline-block; }
+        .btn-blue { background-color: #2b6cb0; }
+        .btn-blue:hover { background-color: #2c5282; }
+        .btn-sub { width: auto; padding: 14px 30px; }
+        
+        .result { font-size: 22px; font-weight: 700; margin-top: 25px; white-space: pre-line; line-height: 1.6; }
+        .correct { color: #38a169; }
+        .wrong { color: #e53e3e; }
+        .btn-next { margin-top: 25px; display: none; width: auto; padding: 12px 40px; }
+        @media (max-width: 950px) { .aside-ad { display: none; } }
+    </style>
+    <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#317EFB">
+  <link rel="apple-touch-icon" href="icon.png">
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('PWA登録成功！', reg))
+          .catch(err => console.log('PWA登録失敗...', err));
+      });
+    }
+  </script>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="aside-ad">
+        <div class="ad-label">SPONSORED</div>
+        <a id="ad-left-1" class="ad-box" target="_blank"></a>
+        <a id="ad-left-2" class="ad-box" target="_blank"></a>
+    </div>
+
+    <div class="card">
+        <div id="setup-screen" class="setup-screen">
+            <h2>早押しクイズ総合設定</h2>
+            
+            <div class="setup-group">
+                <span class="setup-label">① 対戦モードの選択</span>
+                <div class="radio-tile-group">
+                    <div class="radio-tile selected" onclick="selectRadio('mode', 'ai', this); toggleAiSetup(true);">
+                        <span style="font-size:20px;">🤖</span>
+                        <span class="radio-tile-label">AI戦</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('mode', 'pvp', this); toggleAiSetup(false);">
+                        <span style="font-size:20px;">👥</span>
+                        <span class="radio-tile-label">対人戦</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('mode', '3way', this); toggleAiSetup(true);">
+                        <span style="font-size:20px;">💥</span>
+                        <span class="radio-tile-label">AI vs 2人</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-group" id="ai-personality-group">
+                <span class="setup-label">🤖 AIの性格・強さ設定</span>
+                <div class="radio-tile-group">
+                    <div class="radio-tile selected" onclick="selectRadio('aiType', 'smart', this)">
+                        <span class="radio-tile-label">ガチ勢 (最速)</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('aiType', 'careful', this)">
+                        <span class="radio-tile-label">慎重派 (じっくり)</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('aiType', 'fool', this)">
+                        <span class="radio-tile-label">おバカ (誤答王)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-group">
+                <span class="setup-label">⏱️ ボタンを押した後の回答制限時間</span>
+                <div class="radio-tile-group">
+                    <div class="radio-tile" onclick="selectRadio('limitTime', '5000', this)">
+                        <span class="radio-tile-label">5秒 (超スリル)</span>
+                    </div>
+                    <div class="radio-tile selected" onclick="selectRadio('limitTime', '10000', this)">
+                        <span class="radio-tile-label">10秒 (標準)</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('limitTime', '20000', this)">
+                        <span class="radio-tile-label">20秒 (ゆったり)</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('limitTime', '30000', this)">
+                        <span class="radio-tile-label">30秒 (熟考)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-group">
+                <span class="setup-label">② 音声読み上げ</span>
+                <div class="radio-tile-group">
+                    <div class="radio-tile selected" onclick="selectRadio('speechEnable', 'on', this)">
+                        <span class="radio-tile-label">あり (ON)</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('speechEnable', 'off', this)">
+                        <span class="radio-tile-label">なし (OFF)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-group">
+                <span class="setup-label">③ 読み上げ速度設定</span>
+                <div class="radio-tile-group">
+                    <div class="radio-tile" onclick="selectRadio('speechRate', '0.8', this)">
+                        <span class="radio-tile-label">0.8倍 (遅め)</span>
+                    </div>
+                    <div class="radio-tile selected" onclick="selectRadio('speechRate', '1.2', this)">
+                        <span class="radio-tile-label">1.2倍 (標準)</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('speechRate', '1.4', this)">
+                        <span class="radio-tile-label">1.4倍 (快調)</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('speechRate', '1.6', this)">
+                        <span class="radio-tile-label">1.6倍 (爆速)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-group">
+                <span class="setup-label">④ 読み上げ声の高低設定</span>
+                <div class="radio-tile-group">
+                    <div class="radio-tile" onclick="selectRadio('speechPitch', '1.4', this)">
+                        <span class="radio-tile-label">高め</span>
+                    </div>
+                    <div class="radio-tile selected" onclick="selectRadio('speechPitch', '1.0', this)">
+                        <span class="radio-tile-label">普通</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('speechPitch', '0.7', this)">
+                        <span class="radio-tile-label">低め</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-group">
+                <span class="setup-label">⑤ 採点方法</span>
+                <div class="radio-tile-group">
+                    <div class="radio-tile selected" onclick="selectRadio('scoring', 'auto', this)">
+                        <span class="radio-tile-label">自動判定</span>
+                    </div>
+                    <div class="radio-tile" onclick="selectRadio('scoring', 'self', this)">
+                        <span class="radio-tile-label">自己採点</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="setup-group">
+                <span class="setup-label">⑥ オリジナル広告の追加（任意）</span>
+                <input type="text" id="custom-ad-img" class="input-text-field" placeholder="画像のURL (例: https://... )">
+                <input type="text" id="custom-ad-text" class="input-text-field" placeholder="紹介テキスト (改行は <br> を使えます)">
+                <input type="text" id="custom-ad-url" class="input-text-field" placeholder="クリックした時のリンク先URL (https://...)">
+                <button type="button" class="add-ad-btn" onclick="addNewCustomAd()">この広告を追加登録する</button>
+            </div>
+
+            <div style="text-align: center;">
+                <button class="btn btn-blue" onclick="initGame()">対決を開始する</button>
+            </div>
+        </div>
+
+        <div id="game-screen" class="game-screen">
+            <div class="score-board" id="score-board-container">
+                <div class="score-box player1-box" id="box-p1">あなた: <span id="p1-score">0</span></div>
+                <div class="score-box ai-box" id="box-ai">AI: <span id="ai-score">0</span></div>
+            </div>
+            
+            <div id="timer-container" class="timer-container"><div id="timer-bar" class="timer-bar"></div></div>
+            <div id="quiz-text" class="text"></div>
+            
+            <div class="buzzer-area" id="buzzer-layout-container">
+                <button id="p1-buzzer-btn" class="buzzer-btn p1-buzzer" onclick="pressButton('player1')">
+                    プレイヤー1<br><span class="buzzer-desc">[Spaceキー]</span>
+                </button>
+                <button id="p2-buzzer-btn" class="buzzer-btn p2-buzzer" onclick="pressButton('player2')">
+                    プレイヤー2<br><span class="buzzer-desc">[Enterキー]</span>
+                </button>
+            </div>
+            
+            <div id="input-area" class="input-area">
+                <div class="input-group">
+                    <input type="text" id="answer-input" class="answer-input" placeholder="答えを入力してください">
+                    <button id="sub-btn" class="btn btn-blue btn-sub" onclick="submitPlayerAnswer()">送信</button>
+                </div>
+            </div>
+
+            <div id="self-check-area" class="self-check-area">
+                <button class="btn-check btn-correct" onclick="judgeSelf(true)">⭕ 正解にする</button>
+                <button class="btn-check btn-wrong" onclick="judgeSelf(false)">❌ 不正解</button>
+            </div>
+
+            <div id="result-message" class="result"></div>
+            <button id="next-btn" class="btn btn-blue btn-next" onclick="nextQuiz()">次の問題へ</button>
+        </div>
+    </div>
+
+    <div class="aside-ad">
+        <div class="ad-label">SPONSORED</div>
+        <a id="ad-right-1" class="ad-box" target="_blank"></a>
+        <a id="ad-right-2" class="ad-box" target="_blank"></a>
+    </div>
+</div>
+
+<script src="quiz-data.js"></script>
+
+<script>
+const adPool = [
+  { img: '<img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=150&auto=format&fit=crop" alt="Google">', text: "わからないことは<br>世界最大級の検索エンジン<br>Googleで調べよう", bg: "linear-gradient(135deg, #fffaf0 0%, #feebc8 100%)", color: "#dd6b20", url: "https://google.com" },
+  { img: '<img src="https://images.unsplash.com/photo-1563986768609-322da13575f3?w=150&auto=format&fit=crop" alt="Yahoo">', text: "日本最大級のポータルサイト<br>最新ニュースをチェック！<br>Yahoo! JAPAN", bg: "linear-gradient(135deg, #ebf8ff 0%, #bee3f8 100%)", color: "#3182ce", url: "https://yahoo.co.jp" },
+  { img: '<img src="https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=150&auto=format&fit=crop" alt="YouTube">', text: "話題の動画が目白押し！<br>お気に入りのクリエイターを見つけよう<br>YouTube", bg: "linear-gradient(135deg, #fff5f5 0%, #fed7d7 100%)", color: "#e53e3e", url: "https://youtube.com" },
+  { img: '<img src="https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=150&auto=format&fit=crop" alt="Wikipedia">', text: "インターネットの百科事典<br>あらゆる知識が集まる場所<br>Wikipedia", bg: "linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%)", color: "#4a5568", url: "https://wikipedia.org" }
+];
+
+let config = { 
+    mode: 'ai', 
+    scoring: 'auto',
+    speechEnable: 'on',
+    speechRate: '1.2',
+    speechPitch: '1.0',
+    aiType: 'smart',
+    limitTime: '10000' // デフォルト制限時間ミリ秒(10秒)
+};
+
+let currentIdx = 0;
+let textIdx = 0;
+let timerId = null;
+let aiTimerId = null;
+let countdownTimerId = null;
+let isPushed = false;
+let isGameActive = false;
+let currentWhoseTurn = ''; 
+
+let p1Score = 0;
+let p2Score = 0;
+let aiScore = 0;
+
+let p1Penalty = false;
+let p2Penalty = false;
+let aiPenalty = false;
+
+let timeLeft = 10000;
+const MAX_QUESTIONS_PER_GAME = 50; 
+let gameQuizSet = [];
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'push') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+    } else if (type === 'correct') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.4);
+    } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.35);
+    }
+}
+
+window.onload = function() {
+    updateAds();
+};
+
+function selectRadio(type, value, element) {
+    config[type] = value;
+    const parent = element.parentElement;
+    Array.from(parent.children).forEach(child => child.classList.remove('selected'));
+    element.classList.add('selected');
+}
+
+function toggleAiSetup(show) {
+    document.getElementById("ai-personality-group").style.display = show ? "block" : "none";
+}
+
+function addNewCustomAd() {
+    const imgUrl = document.getElementById("custom-ad-img").value.trim();
+    const textDesc = document.getElementById("custom-ad-text").value.trim();
+    const linkUrl = document.getElementById("custom-ad-url").value.trim();
+
+    if (!imgUrl || !textDesc) {
+        alert("画像URLと紹介テキストは必須項目です！");
+        return;
+    }
+    adPool.push({
+        img: `<img src="${imgUrl}" alt="カスタム広告">`,
+        text: textDesc,
+        bg: "linear-gradient(135deg, #f7fafc 0%, #e2e8f0 100%)",
+        color: "#2d3748",
+        url: linkUrl || "#"
+    });
+    alert("広告を追加しました！");
+    document.getElementById("custom-ad-img").value = "";
+    document.getElementById("custom-ad-text").value = "";
+    document.getElementById("custom-ad-url").value = "";
+    updateAds();
+}
+
+function initGame() {
+    document.getElementById("setup-screen").style.display = "none";
+    document.getElementById("game-screen").style.display = "block";
+    
+    const scoreBoard = document.getElementById("score-board-container");
+    const buzzerContainer = document.getElementById("buzzer-layout-container");
+    
+    if (config.mode === 'ai') {
+        scoreBoard.innerHTML = `
+            <div class="score-box player1-box" id="box-p1">あなた: <span id="p1-score">0</span></div>
+            <div class="score-box ai-box" id="box-ai">AI: <span id="ai-score">0</span></div>
+        `;
+        buzzerContainer.innerHTML = `
+            <button id="p1-buzzer-btn" class="buzzer-btn p1-buzzer" onclick="pressButton('player1')">
+                あなたの早押し<br><span class="buzzer-desc">[Spaceキー]</span>
+            </button>
+        `;
+    } else if (config.mode === 'pvp') {
+        scoreBoard.innerHTML = `
+            <div class="score-box player1-box" id="box-p1">プレイヤー1: <span id="p1-score">0</span></div>
+            <div class="score-box player2-box" id="box-p2">プレイヤー2: <span id="p2-score">0</span></div>
+        `;
+        buzzerContainer.innerHTML = `
+            <button id="p1-buzzer-btn" class="buzzer-btn p1-buzzer" onclick="pressButton('player1')">
+                プレイヤー1<br><span class="buzzer-desc">[Space]</span>
+            </button>
+            <button id="p2-buzzer-btn" class="buzzer-btn p2-buzzer" onclick="pressButton('player2')">
+                プレイヤー2<br><span class="buzzer-desc">[Enter]</span>
+            </button>
+        `;
+    } else if (config.mode === '3way') {
+        scoreBoard.innerHTML = `
+            <div class="score-box player1-box" id="box-p1">プレイヤー1: <span id="p1-score">0</span></div>
+            <div class="score-box player2-box" id="box-p2">プレイヤー2: <span id="p2-score">0</span></div>
+            <div class="score-box ai-box" id="box-ai">AI: <span id="ai-score">0</span></div>
+        `;
+        buzzerContainer.innerHTML = `
+            <button id="p1-buzzer-btn" class="buzzer-btn p1-buzzer" onclick="pressButton('player1')">
+                プレイヤー1<br><span class="buzzer-desc">[Space]</span>
+            </button>
+            <button id="p2-buzzer-btn" class="buzzer-btn p2-buzzer" onclick="pressButton('player2')">
+                プレイヤー2<br><span class="buzzer-desc">[Enter]</span>
+            </button>
+        `;
+    }
+
+    window.addEventListener("keydown", function(e) {
+        if (!isGameActive || isPushed) return;
+        
+        if (e.code === "Space" && document.activeElement.id !== "answer-input") {
+            e.preventDefault();
+            if (!p1Penalty) pressButton('player1');
+        }
+        if (e.code === "Enter" && (config.mode === 'pvp' || config.mode === '3way') && document.activeElement.id !== "answer-input") {
+            e.preventDefault();
+            if (!p2Penalty) pressButton('player2');
+        }
+    });
+
+    document.getElementById("answer-input").addEventListener("keypress", function(e) {
+        if (e.key === "Enter" && config.scoring === 'auto') {
+            submitPlayerAnswer();
+        }
+    });
+
+    shuffleQuiz();
+    gameQuizSet = quizData.slice(0, Math.min(MAX_QUESTIONS_PER_GAME, quizData.length));
+    updateAds();
+    startQuiz();
+}
+
+function updateAds() {
+    const shuffledAds = [...adPool].sort(() => Math.random() - 0.5);
+    const adIds = ["ad-left-1", "ad-left-2", "ad-right-1", "ad-right-2"];
+    adIds.forEach((id, index) => {
+        const adElement = document.getElementById(id);
+        if (!adElement) return;
+        const data = shuffledAds[index % shuffledAds.length];
+        adElement.innerHTML = `<div class="ad-image">${data.img}</div><div>${data.text}</div>`;
+        adElement.style.background = data.bg;
+        adElement.style.color = data.color;
+        adElement.href = data.url;
+    });
+}
+
+function startQuiz() {
+    isPushed = false;
+    isGameActive = true;
+    currentWhoseTurn = '';
+    textIdx = 0;
+    
+    document.getElementById("quiz-text").textContent = "";
+    document.getElementById("result-message").textContent = "";
+    document.getElementById("input-area").style.display = "none";
+    document.getElementById("self-check-area").style.display = "none";
+    document.getElementById("answer-input").value = "";
+    document.getElementById("next-btn").style.display = "none";
+    document.getElementById("timer-container").style.display = "none";
+    
+    updatePenaltyUI();
+
+    window.speechSynthesis.cancel();
+    if (config.speechEnable === 'on') {
+        speakText(gameQuizSet[currentIdx].question);
+    }
+
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(typeWriter, 80);
+}
+
+function updatePenaltyUI() {
+    const p1Btn = document.getElementById("p1-buzzer-btn");
+    const p2Btn = document.getElementById("p2-buzzer-btn");
+    const boxP1 = document.getElementById("box-p1");
+    const boxP2 = document.getElementById("box-p2");
+    const boxAi = document.getElementById("box-ai");
+
+    if (p1Btn) p1Btn.disabled = p1Penalty;
+    if (p2Btn) p2Btn.disabled = p2Penalty;
+
+    if (boxP1) { if (p1Penalty) boxP1.classList.add('penalty-lock'); else boxP1.classList.remove('penalty-lock'); }
+    if (boxP2) { if (p2Penalty) boxP2.classList.add('penalty-lock'); else boxP2.classList.remove('penalty-lock'); }
+    if (boxAi) { if (aiPenalty) boxAi.classList.add('penalty-lock'); else boxAi.classList.remove('penalty-lock'); }
+}
+
+function speakText(text) {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'ja-JP';
+    utterance.rate = parseFloat(config.speechRate);
+    utterance.pitch = parseFloat(config.speechPitch);
+    window.speechSynthesis.speak(utterance);
+}
+
+function typeWriter() {
+    const fullText = gameQuizSet[currentIdx].question;
+    if (textIdx < fullText.length && !isPushed) {
+        document.getElementById("quiz-text").textContent += fullText.charAt(textIdx);
+        textIdx++;
+        
+        if ((config.mode === 'ai' || config.mode === '3way') && !aiPenalty) {
+            let aiPushChance = 0;
+            const progress = textIdx / fullText.length;
+
+            if (config.aiType === 'smart') {
+                if (progress > 0.35) aiPushChance = 0.07;
+            } else if (config.aiType === 'careful') {
+                if (progress > 0.75) aiPushChance = 0.12;
+            } else if (config.aiType === 'fool') {
+                if (progress > 0.15) aiPushChance = 0.18;
+            }
+
+            if (Math.random() < aiPushChance) {
+                aiPressButton();
+            }
+        }
+    } else {
+        clearInterval(timerId);
+        if (!isPushed && (config.mode === 'ai' || config.mode === '3way') && !aiPenalty) {
+            let waitTime = Math.random() * 1500 + 500;
+            if (config.aiType === 'fool') waitTime = 200;
+            aiTimerId = setTimeout(aiPressButton, waitTime);
+        }
+    }
+}
+
+function pressButton(who) {
+    if (isPushed) return;
+    if (who === 'player1' && p1Penalty) return;
+    if (who === 'player2' && p2Penalty) return;
+
+    isPushed = true;
+    isGameActive = false;
+    currentWhoseTurn = who;
+    
+    clearInterval(timerId);
+    clearTimeout(aiTimerId);
+    window.speechSynthesis.cancel(); 
+    
+    playSound('push');
+    disableAllBuzzers();
+    
+    document.getElementById("input-area").style.display = "block";
+    let label = (who === 'player1') ? 'プレイヤー1' : 'プレイヤー2';
+    if (config.mode === 'ai' && who === 'player1') label = 'あなた';
+    
+    document.getElementById("answer-input").placeholder = `${label}の回答を入力してください...`;
+    
+    if (config.scoring === 'self') {
+        document.getElementById("sub-btn").textContent = "答えを見る";
+        document.getElementById("sub-btn").onclick = revealAnswerForSelf;
+    } else {
+        document.getElementById("sub-btn").textContent = "送信";
+        document.getElementById("sub-btn").onclick = submitPlayerAnswer;
+    }
+    
+    document.getElementById("answer-input").focus();
+    startCountdown();
+}
+
+function aiPressButton() {
+    if (isPushed || aiPenalty) return;
+    isPushed = true;
+    isGameActive = false;
+    currentWhoseTurn = 'ai';
+    
+    clearInterval(timerId);
+    window.speechSynthesis.cancel(); 
+    
+    playSound('push');
+    disableAllBuzzers();
+
+    document.getElementById("quiz-text").textContent += " 💡【AIがボタンを押しました！】";
+    setTimeout(aiAnswer, 1000);
+}
+
+function disableAllBuzzers() {
+    const p1Btn = document.getElementById("p1-buzzer-btn");
+    const p2Btn = document.getElementById("p2-buzzer-btn");
+    if (p1Btn) p1Btn.disabled = true;
+    if (p2Btn) p2Btn.disabled = true;
+}
+
+function startCountdown() {
+    // 設定画面で選ばれた制限時間を数値に変換して適用
+    const selectedLimit = parseInt(config.limitTime, 10);
+    timeLeft = selectedLimit;
+    
+    const timerContainer = document.getElementById("timer-container");
+    const timerBar = document.getElementById("timer-bar");
+    timerContainer.style.display = "block";
+    timerBar.style.width = "100%";
+    timerBar.style.backgroundColor = "#4299e1";
+
+    const intervalTime = 100;
+    countdownTimerId = setInterval(() => {
+        timeLeft -= intervalTime;
+        const percentage = (timeLeft / selectedLimit) * 100;
+        timerBar.style.width = percentage + "%";
+        if (timeLeft <= 2000) timerBar.style.backgroundColor = "#e53e3e";
+        if (timeLeft <= 0) {
+            clearInterval(countdownTimerId);
+            timeoutPlayer();
+        }
+    }, intervalTime);
+}
+
+function timeoutPlayer() {
+    playSound('wrong');
+    document.getElementById("input-area").style.display = "none";
+    
+    applyPenalty(currentWhoseTurn);
+
+    const correctAnswer = gameQuizSet[currentIdx].answer;
+    const resultEl = document.getElementById("result-message");
+    let label = (currentWhoseTurn === 'player1') ? 'プレイヤー1' : 'プレイヤー2';
+    if (config.mode === 'ai' && currentWhoseTurn === 'player1') label = 'あなた';
+
+    resultEl.innerHTML = `<span class="wrong">${label}が時間切れお手付き！⏳❌（次の一問はお休み）</span>\n正解は「${correctAnswer}」でした。`;
+    document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function submitPlayerAnswer() {
+    const userInput = document.getElementById("answer-input").value.trim();
+    if (!userInput) return;
+
+    clearInterval(countdownTimerId);
+    document.getElementById("timer-container").style.display = "none";
+    document.getElementById("input-area").style.display = "none";
+    
+    const correctAnswer = gameQuizSet[currentIdx].answer;
+    const resultEl = document.getElementById("result-message");
+    
+    let isCorrect = (userInput === correctAnswer);
+    let name = (currentWhoseTurn === 'player1') ? 'プレイヤー1' : 'プレイヤー2';
+    if (config.mode === 'ai' && currentWhoseTurn === 'player1') name = 'あなた';
+
+    if (isCorrect) {
+        playSound('correct');
+        if (currentWhoseTurn === 'player1') { p1Score++; p1Penalty = false; }
+        if (currentWhoseTurn === 'player2') { p2Score++; p2Penalty = false; }
+        resultEl.innerHTML = `<span class="correct">${name}が正解！⭕</span>\n回答:「${userInput}」`;
+    } else {
+        playSound('wrong');
+        applyPenalty(currentWhoseTurn);
+        resultEl.innerHTML = `<span class="wrong">${name}が不正解！お手付き！❌（次の一問はお休み）</span>\n回答:「${userInput}」\n正解は「${correctAnswer}」でした。`;
+    }
+    updateScoreDisplay();
+    document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function revealAnswerForSelf() {
+    const userInput = document.getElementById("answer-input").value.trim();
+    clearInterval(countdownTimerId);
+    document.getElementById("timer-container").style.display = "none";
+    document.getElementById("input-area").style.display = "none";
+
+    const correctAnswer = gameQuizSet[currentIdx].answer;
+    const resultEl = document.getElementById("result-message");
+    
+    let name = (currentWhoseTurn === 'player1') ? 'プレイヤー1' : 'プレイヤー2';
+    if (config.mode === 'ai' && currentWhoseTurn === 'player1') name = 'あなた';
+
+    resultEl.innerHTML = `${name}の回答: 「${userInput || '(未入力)'}」\n模範解答: <span class="correct">「${correctAnswer}」</span>\n\n意味が合っていたか判定してください。`;
+    document.getElementById("self-check-area").style.display = "flex";
+}
+
+function judgeSelf(isCorrect) {
+    document.getElementById("self-check-area").style.display = "none";
+    const resultEl = document.getElementById("result-message");
+    
+    if (isCorrect) {
+        playSound('correct');
+        if (currentWhoseTurn === 'player1') { p1Score++; p1Penalty = false; }
+        if (currentWhoseTurn === 'player2') { p2Score++; p2Penalty = false; }
+        resultEl.innerHTML += `\n\n<span class="correct">➡ 自己判定：正解 ⭕</span>`;
+    } else {
+        playSound('wrong');
+        applyPenalty(currentWhoseTurn);
+        resultEl.innerHTML += `\n\n<span class="wrong">➡ 自己判定：不正解お手付き ❌（次の一問はお休み）</span>`;
+    }
+    updateScoreDisplay();
+    document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function aiAnswer() {
+    const correctAnswer = gameQuizSet[currentIdx].answer;
+    const resultEl = document.getElementById("result-message");
+    
+    let aiCorrectChance = 0.50; 
+    if (config.aiType === 'smart') aiCorrectChance = 0.75;
+    if (config.aiType === 'careful') aiCorrectChance = 0.90;
+    if (config.aiType === 'fool') aiCorrectChance = 0.15;
+
+    const isAiCorrect = Math.random() < aiCorrectChance; 
+    
+    if (isAiCorrect) {
+        playSound('correct');
+        aiScore++;
+        aiPenalty = false;
+        resultEl.innerHTML = `<span class="wrong">AIが正解！🤖</span>\nAIは「${correctAnswer}」と答えました。`;
+    } else {
+        playSound('wrong');
+        applyPenalty('ai');
+        
+        let dummyAnswer = "わかりません！";
+        if (config.aiType === 'fool') {
+            const fools = ["マカロン", "織田信長", "タピオカミルクティー", "昨日の晩ご飯", "オレの勝ち！"];
+            dummyAnswer = fools[Math.floor(Math.random() * fools.length)];
+        }
+        resultEl.innerHTML = `<span class="correct">AIが不正解お手付き！❌（次の一問はお休み）</span>\nAIの誤答:「${dummyAnswer}」\n正解は「${correctAnswer}」でした。`;
+    }
+    updateScoreDisplay();
+    document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function applyPenalty(who) {
+    if (who === 'player1') p1Penalty = true;
+    if (who === 'player2') p2Penalty = true;
+    if (who === 'ai') aiPenalty = true;
+}
+
+function updateScoreDisplay() {
+    if (document.getElementById("p1-score")) document.getElementById("p1-score").textContent = p1Score;
+    if (document.getElementById("p2-score")) document.getElementById("p2-score").textContent = p2Score;
+    if (document.getElementById("ai-score")) document.getElementById("ai-score").textContent = aiScore;
+}
+
+function nextQuiz() {
+    currentIdx++;
+    
+    p1Penalty = false;
+    p2Penalty = false;
+    aiPenalty = false;
+
+    if (currentIdx < gameQuizSet.length) {
+        updateAds(); 
+        startQuiz();
+    } else {
+        let finalWinner = "引き分け";
+        if (config.mode === 'ai') {
+            if (p1Score > aiScore) finalWinner = "あなたの勝ち！🎉";
+            if (aiScore > p1Score) finalWinner = "AIの勝ち！🤖";
+        } else if (config.mode === 'pvp') {
+            if (p1Score > p2Score) finalWinner = "プレイヤー1の勝ち！🎉";
+            if (p2Score > p1Score) finalWinner = "プレイヤー2の勝ち！🎉";
+        } else if (config.mode === '3way') {
+            const maxScore = Math.max(p1Score, p2Score, aiScore);
+            let winners = [];
+            if (p1Score === maxScore) winners.push("プレイヤー1🎉");
+            if (p2Score === maxScore) winners.push("プレイヤー2🎉");
+            if (aiScore === maxScore) winners.push("AI🤖");
+            finalWinner = winners.join(" と ") + " の勝ち！";
+        }
+        
+        document.getElementById("quiz-text").textContent = "すべての問題が終了しました！";
+        document.getElementById("buzzer-layout-container").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        document.getElementById("result-message").innerHTML = `【最終結果】\n<span class="correct">${finalWinner}</span>`;
+    }
+}
+
+function shuffleQuiz() {
+    for (let i = quizData.length - 1; i > 0; i--) {
+        const r = Math.floor(Math.random() * (i + 1));
+        const temp = quizData[i];
+        quizData[i] = quizData[r];
+        quizData[r] = temp;
+    }
+}
+</script>
+
+</body>
+</html>
